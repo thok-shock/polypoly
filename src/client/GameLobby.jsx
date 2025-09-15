@@ -1,8 +1,21 @@
-import { Button, Col, Container, ListGroup, ListGroupItem, Row } from "react-bootstrap";
+import { useEffect, useState } from "react";
+import { Button, Card, Col, Container, Form, ListGroup, ListGroupItem, Row } from "react-bootstrap";
 
 export default function GameLobby(props) {
 
-    const players = props.lobby?.players ?? {}; // fallback to empty object
+    const players = Object.entries(props.lobby?.players ?? {}); // get player names
+    const gameSize = parseInt(props.lobby?.gameSize, 10) || 0;
+
+    const slots = [
+        ...players,
+        ...Array.from({ length: Math.max(gameSize - players.length, 0) }, (_, i) => [null, null]),
+    ];
+
+
+    // useEffect(() => {
+    //     const thesePlayers = props.lobby?.players ?? {}; // fallback to empty object
+    //     setPlayers(thesePlayers)
+    // }, [props.lobby])
 
     return props.lobby ? <Container>
         <Row>
@@ -10,18 +23,54 @@ export default function GameLobby(props) {
         </Row>
         <hr />
         <Row>
+            <Col><h2>{props.lobby?.gameTitle}</h2></Col>
+        </Row>
+        <Row>
             <Col>
-            <h3>Game Setup</h3>
+            <Card>
+                <Card.Body>
+                <h3>Game Setup</h3>
+                {props.currentPlayerId === props.lobby.host ? <Form>
+                    <Form.Group>
+                        <Form.Label>Lobby Name</Form.Label>
+                        <Form.Control value={props.gameTitle} onChange={(e) => props.setGameTitle(e.target.value)}></Form.Control>
+                    </Form.Group>
+                </Form> : <div></div>}
+                </Card.Body>
+            </Card>
+                
             </Col>
             <Col>
-            <h3>Players</h3>
-            <ListGroup>
-                {Object.entries(props.lobby.players).map(([key, value]) => {
-                    const isHost = key === props.lobby.host
-                    return <ListGroupItem key={key}><div className='d-flex flex-row'>{value} {isHost && <strong>&nbsp;(HOST)</strong>}</div></ListGroupItem>
-                })}
-            </ListGroup>
-            <Button onClick={props.leaveLobby}>Leave Lobby</Button>
+            <Card>
+                <Card.Body>
+                <h3>Players</h3>
+                <ListGroup>
+                    {slots.map(([id, name], idx) => {
+                        if (!id) {
+                            return <ListGroupItem key={idx}>
+                                <div className='loading-ellipsis'>Awaiting player</div>
+                            </ListGroupItem>
+                        }
+
+                        let label = name;   
+                        if (id === props.lobby.host) {
+                            label += " (Host)";
+                        }
+                        if (id === props.currentPlayerId) {
+                            label += " (You)";
+                        }
+                        return <ListGroupItem key={idx}>
+                            {label}
+                        </ListGroupItem>
+
+
+                    })}
+                </ListGroup>
+                </Card.Body>
+            </Card>
+                
+                <br />
+                <Button onClick={props.leaveLobby}>Leave Lobby</Button>
             </Col>
         </Row>
     </Container> : <>loading</>

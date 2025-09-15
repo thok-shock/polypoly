@@ -1,18 +1,15 @@
 import { useState, useEffect } from "react";
 import reactLogo from "./assets/react.svg";
 import "./App.css";
-import { io } from "socket.io-client";
+import socket from "./socket";
 import { Col, Container, ListGroup, ListGroupItem, Row } from "react-bootstrap";
 import Lobby from "./Landing";
 import GameLobby from "./GameLobby";
-
-const socket = io('http://localhost:3000')
 
 function App() {
   const [count, setCount] = useState(0);
   const [playerName, setPlayerName] = useState("");
   const [lobbyId, setLobbyId] = useState('')
-  const [players, setPlayers] = useState({})
   const [inLobby, setInLobby] = useState(false)
   const [lobbies, setLobbies] = useState([])
   const [gameTitle, setGameTitle] = useState("")
@@ -20,13 +17,22 @@ function App() {
   const [lobby, setLobby] = useState({})
 
   useEffect(() => {
+    socket.connect()
     socket.on("lobbyUpdate", lobby => {
-      setPlayers(lobby.players);
+      console.log("lobby data: ", lobby)
       setLobby(lobby)
     });
 
+    //debug
+    // socket.onAny((eventName, ...args) => {
+    //   console.log(eventName); // 'hello'
+    //   console.log(args); // [ 1, '2', { 3: '4', 5: ArrayBuffer (1) [ 6 ] } ]
+    // });
+
     return () => {
       socket.off("lobbyUpdate");
+      socket.offAny()
+      socket.disconnect()
     };
   }, []);
 
@@ -49,9 +55,8 @@ function App() {
 
   const createLobby = () => {
     socket.emit("createLobby", playerName, gameTitle, gameSize, data => {
-      console.log(data)
-      setLobbyId(data.lobbyId);
-      setPlayers(data.players);
+      //console.log(data)
+      setLobbyId(data);
       setInLobby(true);
     });
   };
@@ -61,7 +66,6 @@ function App() {
       if (data.error) {
         alert(data.error);
       } else {
-        setPlayers(data.lobby.players);
         setLobby(data.lobby)
         setLobbyId(id)
         setInLobby(true);
@@ -81,13 +85,22 @@ function App() {
       }
     })
   }
+  function updateLobby(updates) {
+    socket.emit("updateLobby", { lobbyId, updates }, (response) => {
+      if (response.error) {
+        alert(response.error);
+      } else {
+        console.log("Lobby updated!", response.lobby);
+      }
+    });
+  }
 
   if (!inLobby) {
     return (
       <Lobby lobbies={lobbies} playerName={playerName} setPlayerName={setPlayerName} createLobby={createLobby} joinLobby={joinLobby} gameTitle={gameTitle} setGameTitle={setGameTitle} gameSize={gameSize} setGameSize={setGameSize} ></Lobby>
     );
   } else if (inLobby) {
-    return (<GameLobby leaveLobby={leaveLobby} lobby={lobby} />)
+    return (<GameLobby leaveLobby={leaveLobby} lobby={lobby} currentPlayerId={socket.id} gameTitle={gameTitle} setGameTitle={setGameTitle} updateLobby={updateLobby} />)
   } else {
     <p>shouldn't be here . . .</p>
   }

@@ -33,6 +33,10 @@ function broadcastLobbyList() {
   io.emit("lobbyListUpdate", lobbyList);
 }
 
+function broadcastLobby(lobbies, lobbyId) {
+  io.to(lobbyId).emit("lobbyUpdate", lobbies[lobbyId])
+}
+
 ///////////////////
 
 io.on('connection', socket => {
@@ -40,7 +44,7 @@ io.on('connection', socket => {
 
   //create lobby
   socket.on("createLobby", (playerName, gameTitle, gameSize, callback) => {
-    const lobbyId = generateLobbyId()
+    const lobbyId = generateLobbyId().toString()
     lobbies[lobbyId] = {
       host: socket.id,
       players: {},
@@ -49,13 +53,16 @@ io.on('connection', socket => {
       gameSize: gameSize
     }
     lobbies[lobbyId].players[socket.id] = playerName
-    socket.join(lobbyId)
+    socket.join(lobbyId.toString())
     console.log(`Lobby ${lobbyId} created by ${playerName} `)
-    callback({lobbyId, players: lobbies[lobbyId].players})
-    io.to(lobbyId).emit("lobbyUpdate", lobbies[lobbyId]);
+    callback(lobbyId)
+    io.to(lobbyId.toString()).emit("lobbyUpdate", lobbies[lobbyId]);
     broadcastLobbyList()
+    console.log(io.sockets.adapter.rooms.get(lobbyId));
+    //console.log(socket.rooms)
   })
 
+  //join lobby
   socket.on("joinLobby", ({ lobbyId, playerName }, callback) => {
     if (!lobbies[lobbyId]) {
       callback({ error: "Lobby not found" });
@@ -63,13 +70,19 @@ io.on('connection', socket => {
     }
 
     lobbies[lobbyId].players[socket.id] = playerName;
-    socket.join(lobbyId);
+    console.log("Before join:", io.sockets.adapter.rooms.get(lobbyId));
+    socket.join(lobbyId.toString());
+    console.log("After join:", io.sockets.adapter.rooms.get(lobbyId));
     console.log(`${playerName} joined lobby ${lobbyId}`);
     callback({ lobbyId, lobby: lobbies[lobbyId]});
-    io.to(lobbyId).emit("lobbyUpdate", lobbies[lobbyId]);
+    broadcastLobby(lobbies, lobbyId)
+    io.in(lobbyId).fetchSockets((sockets) => {
+      console.log(sockets)
+    })
     broadcastLobbyList()
   });
 
+  //leave lobby
   socket.on("leaveLobby", ({lobbyId}, callback) => {
     if (!lobbies[lobbyId]) {
       callback({ error: "Lobby not found" });
@@ -90,6 +103,29 @@ io.on('connection', socket => {
     io.to(lobbyId).emit("lobbyUpdate", lobbies[lobbyId]);
     broadcastLobbyList()
   })
+
+  //update lobby
+  socket.on("updateLobby", ({ lobbyId, updates }, callback) => {
+    const lobby = lobbies[lobbyId];
+    if (!lobby) {
+      callback({ error: "Lobby not found" });
+      return;
+    }
+  
+    if (socket.id !== lobby.host) {
+      callback({ error: "Only the host can update the lobby" });
+      return;
+    }
+  
+    // Merge updates into lobby object
+    Object.assign(lobby, updates);
+  
+    // Broadcast updated lobby to all clients in the lobby
+    io.to(lobbyId).emit("lobbyUpdate", lobby);
+    broadcastLobbyList(); // update lobby list on home screen
+  
+    callback({ success: true, lobby });
+  });
 
   socket.on("disconnect", () => {
     console.log("Player disconnected:", socket.id);
@@ -128,6 +164,10 @@ app.get("/lobbies", (req, res) => {
   }));
   res.json(lobbyList);
 });
+
+app.get("/get-connected", (req, res) => {
+
+})
 
 
 ViteExpress.bind(app, server)

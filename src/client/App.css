@@ -1,0 +1,25 @@
+.loading-ellipsis::after {
+    content: '. . .';
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: bottom;
+    /* Animate transform instead of width */
+    transform-origin: left;
+    animation: ellipsis-animation 1s infinite steps(4, end);
+  }
+  
+  @keyframes ellipsis-animation {
+    0% {
+      transform: scaleX(0); /* Hide initially */
+    }
+    25% {
+      transform: scaleX(0.33); /* Show one dot (approximate width) */
+    }
+    50% {
+      transform: scaleX(0.67); /* Show two dots */
+    }
+    75%,
+    100% {
+      transform: scaleX(1); /* Show all three dots */
+    }
+  }
