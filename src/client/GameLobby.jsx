@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { Button, Card, Col, Container, Form, ListGroup, ListGroupItem, Row } from "react-bootstrap";
+import ChangeNameModal from "./ChangeNameModal";
 
 export default function GameLobby(props) {
+
+    const [myIdx, setMyIdx] = useState()
+    const [showChangeNameModal, setShowChangeNameModal] = useState(false)
 
     const players = Object.entries(props.lobby?.players ?? {}); // get player names
     const gameSize = parseInt(props.lobby?.gameSize, 10) || 0;
@@ -19,7 +23,7 @@ export default function GameLobby(props) {
 
     return props.lobby ? <Container>
         <Row>
-            <Col><h1 className='text-uppercase mt-3'>Squares</h1><p>An online territory control and acquisition game.</p></Col>
+            <Col><h1 className='text-uppercase mt-3'>Polypoly</h1><p>Waiting for Host</p></Col>
         </Row>
         <hr />
         <Row>
@@ -35,7 +39,12 @@ export default function GameLobby(props) {
                         <Form.Label>Lobby Name</Form.Label>
                         <Form.Control value={props.gameTitle} onChange={(e) => props.setGameTitle(e.target.value)}></Form.Control>
                     </Form.Group>
-                </Form> : <div></div>}
+                </Form> : <div>
+                    <div>Title: {props.lobby.gameTitle}</div>
+                    <div>Max Players: {props.gameSize}</div>
+                    <div>Rules: Standard</div>
+                    </div>}
+
                 </Card.Body>
             </Card>
                 
@@ -47,7 +56,7 @@ export default function GameLobby(props) {
                 <ListGroup>
                     {slots.map(([id, name], idx) => {
                         if (!id) {
-                            return <ListGroupItem key={idx}>
+                            return <ListGroupItem key={idx} style={{height: '4em'}}>
                                 <div className='loading-ellipsis'>Awaiting player</div>
                             </ListGroupItem>
                         }
@@ -59,9 +68,17 @@ export default function GameLobby(props) {
                         if (id === props.currentPlayerId) {
                             label += " (You)";
                         }
-                        return <ListGroupItem key={idx}>
+                        if (id === props.currentPlayerId) {
+                            return <ListGroupItem style={{height: '4em'}} key={idx}>
+                                {label}
+                                <Button size='sm' onClick={() => setShowChangeNameModal(true)}>Change Name</Button>
+                            </ListGroupItem>
+                        } else {
+                            return <ListGroupItem style={{height: '4em'}} key={idx}>
                             {label}
                         </ListGroupItem>
+                        }
+                        
 
 
                     })}
@@ -73,5 +90,6 @@ export default function GameLobby(props) {
                 <Button onClick={props.leaveLobby}>Leave Lobby</Button>
             </Col>
         </Row>
+        <ChangeNameModal showModal={showChangeNameModal} setShowModal={setShowChangeNameModal} {...props} />
     </Container> : <>loading</>
 }

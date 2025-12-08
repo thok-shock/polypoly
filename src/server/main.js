@@ -127,6 +127,22 @@ io.on('connection', socket => {
     callback({ success: true, lobby });
   });
 
+  socket.on('updateName', ({lobbyId, playerName}, callback) => {
+    const lobby = lobbies[lobbyId];
+    if (!lobby) {
+      callback({ error: "Lobby not found" });
+      return;
+    }
+    if (lobby.players[socket.id]) {
+      lobby.players[socket.id] = playerName
+      io.to(lobbyId).emit("lobbyUpdate", lobby);
+      callback({success: true, lobby})
+    } else {
+      callback({error: "Player not in this lobby"})
+    }
+
+  })
+
   socket.on("disconnect", () => {
     console.log("Player disconnected:", socket.id);
 

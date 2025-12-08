@@ -5,16 +5,24 @@ import socket from "./socket";
 import { Col, Container, ListGroup, ListGroupItem, Row } from "react-bootstrap";
 import Lobby from "./Landing";
 import GameLobby from "./GameLobby";
+import { SampleNames1, SampleNames2 } from "./SampleNames";
 
 function App() {
   const [count, setCount] = useState(0);
-  const [playerName, setPlayerName] = useState("");
+  const [playerName, setPlayerName] = useState(generateName());
   const [lobbyId, setLobbyId] = useState('')
   const [inLobby, setInLobby] = useState(false)
   const [lobbies, setLobbies] = useState([])
   const [gameTitle, setGameTitle] = useState("")
   const [gameSize, setGameSize] = useState('')
   const [lobby, setLobby] = useState({})
+
+  function generateName() {
+    const word1 = SampleNames1[Math.floor(Math.random() * SampleNames1.length)]
+    const word2 = SampleNames2[Math.floor(Math.random() * SampleNames2.length)]
+    const numero = Math.floor(Math.random() * 100)
+    return `${word1}${word2}${numero}`
+  };
 
   useEffect(() => {
     socket.connect()
@@ -95,12 +103,25 @@ function App() {
     });
   }
 
+  useEffect(() => {
+    if (inLobby && lobbyId) {
+      console.log('here')
+      socket.emit("updateName", {lobbyId, playerName}, (response) => {
+        if (response.error) {
+          alert(response.error);
+        } else {
+          console.log("name updated", response.lobby)
+        }
+      })
+    }
+  }, [playerName])
+
   if (!inLobby) {
     return (
       <Lobby lobbies={lobbies} playerName={playerName} setPlayerName={setPlayerName} createLobby={createLobby} joinLobby={joinLobby} gameTitle={gameTitle} setGameTitle={setGameTitle} gameSize={gameSize} setGameSize={setGameSize} ></Lobby>
     );
   } else if (inLobby) {
-    return (<GameLobby leaveLobby={leaveLobby} lobby={lobby} currentPlayerId={socket.id} gameTitle={gameTitle} setGameTitle={setGameTitle} updateLobby={updateLobby} />)
+    return (<GameLobby leaveLobby={leaveLobby} lobby={lobby} currentPlayerId={socket.id} gameTitle={gameTitle} setGameTitle={setGameTitle} updateLobby={updateLobby} setPlayerName={setPlayerName} playerName={playerName} />)
   } else {
     <p>shouldn't be here . . .</p>
   }
